@@ -1,5 +1,11 @@
 # Pad8Lab — custom firmware for 8BitDo controllers
 
+[![Latest release](https://img.shields.io/github/v/release/JehuAlv/Pad8Lab?label=Latest%20release)](https://github.com/JehuAlv/Pad8Lab/releases/latest)
+![Downloads](https://img.shields.io/github/downloads/JehuAlv/Pad8Lab/total?label=Downloads)
+![Platform: Windows 11 x64](https://img.shields.io/badge/platform-Windows%2011%20%7C%20x64-0078D4?logo=windows&logoColor=white)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
+[![Build](https://github.com/JehuAlv/Pad8Lab/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/JehuAlv/Pad8Lab/actions/workflows/build.yml)
+
 **Pad8Lab flashes custom firmware profiles onto 8BitDo controllers.** The first supported model is the **8BitDo Ultimate 2C Wireless**, which becomes a **native Xbox controller with real rumble over Bluetooth on Windows 11**: no drivers, no dongle and no virtual pad.
 
 Out of the box, over Bluetooth, the Ultimate 2C Wireless is a plain HID gamepad on Windows: it does not rumble, and many games do not recognise it. This app flashes 8BitDo's **own** firmware so the controller presents itself as an **Xbox Series X|S** pad and **vibrates over Bluetooth**. You can also independently enable finer stick movement. The changes live inside the controller, so after one flash they work on any Windows PC.
