@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -46,6 +47,9 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         VersionText.Text = "v" + (Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0");
+
+        // the two choices are built before the flow names what they install
+        BuildChoices();
 
         // the header and the About tab list whatever the registry supports today
         var profiles = ProfileRegistry.Default.Profiles;
@@ -174,22 +178,73 @@ public partial class MainWindow : Window
         ApplyProfileText(profile);
     }
 
-    // the flow names the model's own tweaks and firmware version
+    // the flow names the model's firmware version and boot help
     private void ApplyProfileText(ControllerProfile profile)
     {
-        var titles = profile.SuggestedTweaks
-            .Where(key => profile.Primary.Catalog.All.ContainsKey(key))
-            .Select(key => profile.Primary.Catalog.All[key].Title)
-            .ToList();
-        InstallHelpText.Text = titles.Count == 0
-            ? "Writes only the firmware regions the tweaks change, then reads them back to verify."
-            : $"Adds {Plan.Listed(titles)}. Writes only those regions, then verifies them.";
         RestoreHelpText.Text =
             $"Restore puts back the backup that still holds the original firmware {profile.Primary.Version:0.00}.";
         DisclaimerText.Text =
             $"I understand this modifies {profile.Vendor}'s firmware and probably voids the warranty, and that my backup can undo it.";
         RecoveryText.Text = "The bootloader is never written, so recovery is always possible over USB. " +
                             profile.BootHelp + " Restore works from there.";
+    }
+
+    // one checkbox per choice, with a short title and the core's hint
+    private void BuildChoices()
+    {
+        for (var i = 0; i < Tweaks.Choices.Count; i++)
+        {
+            var choice = Tweaks.Choices[i];
+
+            var text = new StackPanel();
+            text.Children.Add(new TextBlock
+            {
+                Text = choice.Title,
+                FontSize = 12.5,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = Brush("TextBrush"),
+            });
+            text.Children.Add(new TextBlock
+            {
+                Text = choice.Hint,
+                FontSize = 11.5,
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = Brush("MutedBrush"),
+                Margin = new Thickness(0, 1, 0, 0),
+            });
+
+            var check = new CheckBox
+            {
+                Style = (Style)FindResource("DisclaimerCheck"),
+                Content = text,
+                Tag = choice,
+                IsChecked = choice.DefaultOn,
+                Margin = new Thickness(0, 0, i == 0 ? 14 : 0, 0),
+            };
+            AutomationProperties.SetName(check, choice.Title);
+            check.Checked += Choice_Changed;
+            check.Unchecked += Choice_Changed;
+            ChoiceList.Children.Add(check);
+        }
+    }
+
+    private void Choice_Changed(object sender, RoutedEventArgs e) => ApplyButtonState();
+
+    // the keys of every ticked choice, plus the ring code they need
+    private IReadOnlyList<string> SelectedTweaks()
+    {
+        var keys = new List<string>();
+        foreach (var choice in Tweaks.Choices)
+        {
+            var ticked = ChoiceList.Children.OfType<CheckBox>()
+                .Any(check => ReferenceEquals(check.Tag, choice) && check.IsChecked == true);
+            if (!ticked)
+                continue;
+            keys.AddRange(choice.Keys);
+            if (choice.NeedsRing)
+                keys.Add(Tweaks.RingBase);
+        }
+        return keys.Distinct(StringComparer.Ordinal).ToList();
     }
 
     // maps the device modes onto the status pill, the connection row and the buttons
@@ -289,17 +344,18 @@ public partial class MainWindow : Window
         CableLayer.BeginAnimation(OpacityProperty, fade);
     }
 
-    // the steps that need the controller by cable stay disabled until it is there
+    // the steps that need the controller by cable and a ticked choice stay disabled until both are there
     private void ApplyButtonState()
     {
         var ready = !_busy;
         var byCable = _modes.Any(m => ControllerProfile.IsCableMode(m) || m == DeviceMode.Boot);
+        var chosen = ChoiceList.Children.OfType<CheckBox>().Any(check => check.IsChecked == true);
 
         BackupButton.IsEnabled = ready && byCable;
-        CheckButton.IsEnabled = ready && byCable;
+        CheckButton.IsEnabled = ready && byCable && chosen;
 
         var canWrite = ready && byCable && DisclaimerCheck.IsChecked == true;
-        InstallButton.IsEnabled = canWrite;
+        InstallButton.IsEnabled = canWrite && chosen;
         RestoreButton.IsEnabled = canWrite;
     }
 
@@ -471,8 +527,9 @@ public partial class MainWindow : Window
     private async void Check_Click(object sender, RoutedEventArgs e)
     {
         _planChanges = false;
+        var keys = SelectedTweaks();   // the boxes are read on the UI thread, the write runs on the pool
         var ok = await RunAsync("check", () => _service.Install(
-            _service.SuggestedTweaks(), write: false, disclaimerAccepted: false, Log, ShowProgress, ReportPlan));
+            keys, write: false, disclaimerAccepted: false, Log, ShowProgress, ReportPlan));
         if (!ok)
             return;
 
@@ -490,8 +547,9 @@ public partial class MainWindow : Window
             return;
 
         var accepted = DisclaimerCheck.IsChecked == true;
+        var keys = SelectedTweaks();
         var ok = await RunAsync("install", () => _service.Install(
-            _service.SuggestedTweaks(), write: true,
+            keys, write: true,
             disclaimerAccepted: accepted, Log, ShowProgress, ReportPlan));
         if (!ok)
             return;

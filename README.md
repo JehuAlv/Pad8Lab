@@ -2,7 +2,7 @@
 
 **Pad8Lab flashes custom firmware profiles onto 8BitDo controllers.** The first supported model is the **8BitDo Ultimate 2C Wireless**, which becomes a **native Xbox controller with real rumble over Bluetooth on Windows 11**: no drivers, no dongle and no virtual pad.
 
-Out of the box, over Bluetooth, the Ultimate 2C Wireless is a plain HID gamepad on Windows: it does not rumble, and many games do not recognise it. This app flashes 8BitDo's **own** firmware with two small tweaks, so the controller presents itself as an **Xbox Series X|S** pad and **vibrates over Bluetooth**. The change lives inside the controller, so after one flash it works on any Windows PC.
+Out of the box, over Bluetooth, the Ultimate 2C Wireless is a plain HID gamepad on Windows: it does not rumble, and many games do not recognise it. This app flashes 8BitDo's **own** firmware so the controller presents itself as an **Xbox Series X|S** pad and **vibrates over Bluetooth**. You can also independently enable finer stick movement. The changes live inside the controller, so after one flash they work on any Windows PC.
 
 Support is profile-based: **only the Ultimate 2C Wireless is registered today**, and a new controller means a new profile, not a rewrite of the flashing core.
 
@@ -23,6 +23,7 @@ Support is profile-based: **only the Ultimate 2C Wireless is registered today**,
 | **Native Xbox over Bluetooth** | The controller reports as an **Xbox Series X\|S** pad (`045e:0b13`), so Windows and games see it as a real Xbox controller through **XInput**. |
 | **Rumble over Bluetooth** | Games can make it vibrate over Bluetooth, which the stock firmware does not allow. Both motors work. |
 | **Fewer Bluetooth interruptions** | The Bluetooth connection interval is tuned so the pad stays responsive. |
+| **Finer stick movement (optional)** | Lowers the stick's small-movement threshold for more granular slow movement. This can make the sticks more responsive, with a possible increase in tiny movements while held still. |
 
 Everything else stays as it was. The tweaks only touch the firmware's application area; the bootloader, the calibration and the Bluetooth pairings are never modified.
 
@@ -41,8 +42,8 @@ The tweaks are small edits to the firmware that runs **inside the controller**. 
 ## How to use
 
 1. **Back up.** Connect the controller **by cable** and press *Back up controller*. The backup is the safety net: it contains your unit's bootloader check, calibration and Bluetooth keys, and the app refuses to write anything without one.
-2. **Check.** Press *Check (no write)* to see what would change.
-3. **Install the tweaks.** Tick the disclaimer box and press *Install*. The app puts the controller into update mode, writes the changes, verifies them and restarts it.
+2. **Choose and check.** Select **XInput + rumble**, **Finer stick movement**, or both. Press *Check (no write)* to see what would change.
+3. **Install the tweaks.** Tick the disclaimer box and press *Install*. The app puts the controller into update mode, writes only the selected changes, verifies them and restarts it.
 4. **Reconnect.** Unplug the cable. Remove the controller in **Settings → Bluetooth & devices** and pair it again, so Windows re-reads the new description.
 5. **Play.** Turn the controller on over Bluetooth. Windows shows it as an Xbox controller and games can make it vibrate.
 
@@ -63,7 +64,7 @@ To run it, press **More info**, then **Run anyway**.
 To check that the file is the one published here, compare its SHA-256 with the value in `SHA256SUMS.txt` from the same release:
 
 ```powershell
-Get-FileHash .\Pad8Lab-1.1.1-win-x64.exe -Algorithm SHA256
+Get-FileHash .\Pad8Lab-1.2.0-win-x64.exe -Algorithm SHA256
 ```
 
 Only a code-signing certificate (OV or EV) removes that warning for everyone; a self-signed certificate does not help. The app is open source, so the code that runs is the code in this repository.
@@ -73,7 +74,7 @@ Only a code-signing certificate (OV or EV) removes that warning for everyone; a 
 **For your own copy:** remove the internet tag that Windows puts on downloaded files. Right-click the `.exe`, open **Properties**, tick **Unblock**, then **OK**. In PowerShell the same thing is:
 
 ```powershell
-Unblock-File .\Pad8Lab-1.1.1-win-x64.exe
+Unblock-File .\Pad8Lab-1.2.0-win-x64.exe
 ```
 
 SmartScreen only checks files that carry that tag, so this copy opens without the prompt. It does not change the file's contents and it does not help anyone else.

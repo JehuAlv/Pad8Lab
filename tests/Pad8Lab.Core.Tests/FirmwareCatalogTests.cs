@@ -1,4 +1,5 @@
 using Pad8Lab.Core.Firmware;
+using Pad8Lab.Core.Ops;
 using Pad8Lab.Core.Profiles;
 
 namespace Pad8Lab.Core.Tests;
@@ -118,6 +119,33 @@ public sealed class FirmwareCatalogTests
             {
                 var same = Assert.Single(current.Edits, candidate => candidate.Addr == edit.Addr);
                 Assert.Equal(same.Size, edit.Size);
+            }
+        }
+    }
+
+    // every choice the window offers maps to real recipes and declares its ring need
+    [Fact]
+    public void Choices_match_the_catalog()
+    {
+        Assert.Equal("ring", Catalog.All[Tweaks.RingBase].Group);
+        Assert.Equal(2, Tweaks.Choices.Count);
+        Assert.Contains(Tweaks.Choices, choice => choice.DefaultOn);
+        Assert.Contains(Tweaks.Choices, choice => !choice.DefaultOn);
+        Assert.Contains(Tweaks.Choices, choice =>
+            choice.Keys.Contains("bt_xbox") && choice.Keys.Contains("bt_rumble"));
+        Assert.Contains(Tweaks.Choices, choice => choice.Keys.Contains("stick_precision"));
+
+        foreach (var choice in Tweaks.Choices)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(choice.Title));
+            Assert.False(string.IsNullOrWhiteSpace(choice.Hint));
+            Assert.NotEmpty(choice.Keys);
+
+            foreach (var key in choice.Keys)
+            {
+                Assert.True(Catalog.All.TryGetValue(key, out var recipe), $"choice '{key}' has no recipe");
+                Assert.DoesNotContain(key, Tweaks.Hidden);
+                Assert.Equal(recipe!.RequiresGroup is not null, choice.NeedsRing);
             }
         }
     }
