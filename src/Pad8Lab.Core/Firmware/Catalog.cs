@@ -32,8 +32,7 @@ public sealed record Recipe(
     IReadOnlyList<Edit> Edits,
     string? Group = null,
     string? RequiresGroup = null,
-    string? EarlierFormOf = null,
-    string? Description = null);
+    string? EarlierFormOf = null);
 
 public sealed record FirmwareState(
     bool Known,

@@ -2,9 +2,11 @@ using Pad8Lab.Core.Firmware;
 
 namespace Pad8Lab.Core.Ops;
 
-/// <summary>The tweaks to name in a plan or backup summary.</summary>
+/// <summary>Recipes kept in the code but never offered or shown by the app.</summary>
 public static class Tweaks
 {
-    /// <summary>Every chosen key is shown; a profile decides what it offers in the first place.</summary>
-    public static IReadOnlyList<string> Shown(IEnumerable<string> keys) => keys.ToList();
+    public static readonly IReadOnlySet<string> Hidden = new HashSet<string> { "ble_interval" };
+
+    public static IReadOnlyList<string> Shown(IEnumerable<string> keys) =>
+        keys.Where(k => !Hidden.Contains(k)).ToList();
 }
