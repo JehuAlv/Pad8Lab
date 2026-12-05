@@ -74,7 +74,8 @@ A profile that is not registered is invisible in the app, so work in progress is
 
 ## Releasing
 
-1. Update `Version` in `Directory.Build.props`.
+1. Update `Version` in `Directory.Build.props`. Small changes bump the patch version
+   (`1.3.x`); new features bump the minor.
 2. Build the single-file executable:
 
    ```powershell
@@ -85,3 +86,5 @@ A profile that is not registered is invisible in the app, so work in progress is
 3. Rename it to `Pad8Lab-<version>-win-x64.exe` and write the SHA-256 to `SHA256SUMS.txt`.
    Sign the file first if you have a certificate, then hash the signed file.
 4. Publish a GitHub release with both files and mark it as latest.
+5. If the release changes the GUI, regenerate `docs/screenshots/setup.png` and
+   `docs/screenshots/about.png`, commit them, and attach both to the release.
