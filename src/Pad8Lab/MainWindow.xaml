@@ -43,6 +43,16 @@
                     <Border Background="#1C2334" CornerRadius="6" Padding="7,2" Margin="9,4,0,0" VerticalAlignment="Center">
                         <TextBlock x:Name="VersionText" Style="{StaticResource Caption}" Foreground="{StaticResource MutedBrush}" Text="1.0.1"/>
                     </Border>
+                    <Button AutomationProperties.AutomationId="KofiButton" Style="{StaticResource GhostButton}"
+                            Margin="6,0,0,0" Padding="7,4" VerticalAlignment="Center"
+                            Click="OpenKofi_Click" ToolTip="Support Pad8Lab on Ko-fi">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconHeart}" Width="13" Height="13" Stretch="Uniform"
+                                  Fill="#FF4D5E"
+                                  VerticalAlignment="Center"/>
+                            <TextBlock Text="Donate" Margin="5,0,0,0" FontSize="12" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
                 <TextBlock x:Name="SubtitleText" Style="{StaticResource Muted}" Margin="0,1,0,0"
                            TextTrimming="CharacterEllipsis"

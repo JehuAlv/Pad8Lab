@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private const string RepoUrl = "https://github.com/JehuAlv/Pad8Lab";
     private const string ReleaseUrl = RepoUrl + "/releases/latest";
     private const string CreditsUrl = RepoUrl + "/blob/main/CREDITS.md";
+    private const string KofiUrl = "https://ko-fi.com/jehualv";
 
     private readonly FlashService _service = new();
     private readonly DispatcherTimer _hintTimer = new() { Interval = TimeSpan.FromSeconds(2.5) };
@@ -617,6 +618,8 @@ public partial class MainWindow : Window
     private void OpenRepo_Click(object sender, RoutedEventArgs e) => Open(RepoUrl);
 
     private void OpenCredits_Click(object sender, RoutedEventArgs e) => Open(CreditsUrl);
+
+    private void OpenKofi_Click(object sender, RoutedEventArgs e) => Open(KofiUrl);
 
     // the core runs on a background thread, so marshal every line onto the UI thread
     private void Log(string line)
