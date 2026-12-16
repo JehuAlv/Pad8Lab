@@ -5,6 +5,7 @@
 ![Platform: Windows 11 x64](https://img.shields.io/badge/platform-Windows%2011%20%7C%20x64-0078D4?logo=windows&logoColor=white)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Build](https://github.com/JehuAlv/Pad8Lab/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/JehuAlv/Pad8Lab/actions/workflows/build.yml)
+[![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-support-FF5E5B?style=flat-square&logo=kofi&logoColor=white)](https://ko-fi.com/jehualv)
 
 **Pad8Lab flashes custom firmware profiles onto 8BitDo controllers.** The first supported model is the **8BitDo Ultimate 2C Wireless**, which becomes a **native Xbox controller with real rumble over Bluetooth on Windows 11**: no drivers, no dongle and no virtual pad.
 
