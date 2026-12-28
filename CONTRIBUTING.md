@@ -86,5 +86,6 @@ A profile that is not registered is invisible in the app, so work in progress is
 3. Rename it to `Pad8Lab-<version>-win-x64.exe` and write the SHA-256 to `SHA256SUMS.txt`.
    Sign the file first if you have a certificate, then hash the signed file.
 4. Publish a GitHub release with both files and mark it as latest.
-5. If the release changes the GUI, regenerate `docs/screenshots/setup.png` and
-   `docs/screenshots/about.png`, commit them, and attach both to the release.
+5. Whenever a change affects the GUI, regenerate `docs/screenshots/setup.png` so it always shows
+   the current Setup flow and available tweaks. Refresh `docs/screenshots/about.png` when the About
+   page or shared window chrome changes. Commit the updated screenshots and attach them to the release.

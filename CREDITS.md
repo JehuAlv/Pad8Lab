@@ -8,7 +8,7 @@ The flashing core in [`src/Pad8Lab.Core`](src/Pad8Lab.Core) is a **C# port** of 
 
 - **carlosbrownef-source/8bitdo-ultimate-2c-toolkit** — https://github.com/carlosbrownef-source/8bitdo-ultimate-2c-toolkit
 
-The original toolkit contains the flashing core, the `bt_xbox` (native Xbox over Bluetooth) and `bt_rumble` (rumble over Bluetooth) tweaks, the safeguards, and the reverse engineering that makes the flashing possible. This project ports the core to C#, adds a native Windows HID transport and wraps it in a desktop app.
+The original toolkit contains the flashing core, the `bt_xbox` (native Xbox over Bluetooth) and `bt_rumble` (rumble over Bluetooth) tweaks, the Home ring code, the safeguards, and the reverse engineering that makes the flashing possible. This project ports the core to C#, adds a native Windows HID transport and wraps it in a desktop app. The selectable Home ring brightness-chord variants are patched from the toolkit's ring blob under the same GPL-3.0-or-later license.
 
 The port was validated **byte for byte** against the original core: given the same stock 1.09 backup, both produce the same 77,824-byte image and the same SHA-256. See [`tests/ParityCheck`](tests/ParityCheck).
 

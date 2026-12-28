@@ -9,7 +9,7 @@
 
 **Pad8Lab flashes custom firmware profiles onto 8BitDo controllers.** The first supported model is the **8BitDo Ultimate 2C Wireless**, which becomes a **native Xbox controller with real rumble over Bluetooth on Windows 11**: no drivers, no dongle and no virtual pad.
 
-Out of the box, over Bluetooth, the Ultimate 2C Wireless is a plain HID gamepad on Windows: it does not rumble, and many games do not recognise it. This app flashes 8BitDo's **own** firmware so the controller presents itself as an **Xbox Series X|S** pad and **vibrates over Bluetooth**. You can also independently enable finer stick movement. The changes live inside the controller, so after one flash they work on any Windows PC.
+Out of the box, over Bluetooth, the Ultimate 2C Wireless is a plain HID gamepad on Windows: it does not rumble, and many games do not recognise it. This app flashes 8BitDo's **own** firmware so the controller presents itself as an **Xbox Series X|S** pad and **vibrates over Bluetooth**. You can also independently enable finer stick movement and choose a button combination to change the Home ring brightness. The changes live inside the controller, so after one flash they work on any Windows PC.
 
 Support is profile-based: **only the Ultimate 2C Wireless is registered today**, and a new controller means a new profile, not a rewrite of the flashing core.
 
@@ -19,7 +19,7 @@ Support is profile-based: **only the Ultimate 2C Wireless is registered today**,
 
 ## Screenshots
 
-<img src="docs/screenshots/setup.png" alt="The guided setup: connect the cable, back up, install the tweaks and reconnect" width="860">
+<img src="docs/screenshots/setup.png" alt="The guided setup showing the Home ring brightness tweak and its button-combination selector" width="860">
 
 <img src="docs/screenshots/about.png" alt="What the app does, the controller state and what to do with the SmartScreen warning" width="860">
 
@@ -30,7 +30,8 @@ Support is profile-based: **only the Ultimate 2C Wireless is registered today**,
 | **Native Xbox over Bluetooth** | The controller reports as an **Xbox Series X\|S** pad (`045e:0b13`), so Windows and games see it as a real Xbox controller through **XInput**. |
 | **Rumble over Bluetooth** | Games can make it vibrate over Bluetooth, which the stock firmware does not allow. Both motors work. |
 | **Fewer Bluetooth interruptions** | The Bluetooth connection interval is tuned so the pad stays responsive. |
-| **Finer stick movement (optional)** | Lowers the stick's small-movement threshold for more granular slow movement. This can make the sticks more responsive, with a possible increase in tiny movements while held still. |
+| **Finer stick movement (optional)** | Lowers the stick's small-movement threshold for more granular slow movement. This can make the sticks more responsive, with a possible increase in tiny movements while held still. It installs the Home ring code it needs with the brightness button combination disabled. |
+| **Home ring brightness (optional)** | Adds a button combination that cycles the Home ring through normal, 25 %, 5 %, 1 %, 0.1 % and off. Pick the combination in the app. |
 
 Everything else stays as it was. The tweaks only touch the firmware's application area; the bootloader, the calibration and the Bluetooth pairings are never modified.
 
@@ -49,10 +50,22 @@ The tweaks are small edits to the firmware that runs **inside the controller**. 
 ## How to use
 
 1. **Back up.** Connect the controller **by cable** and press *Back up controller*. The backup is the safety net: it contains your unit's bootloader check, calibration and Bluetooth keys, and the app refuses to write anything without one.
-2. **Choose and check.** Select **XInput + rumble**, **Finer stick movement**, or both. Press *Check (no write)* to see what would change.
+2. **Choose and check.** Select **XInput + rumble**, **Finer stick movement**, **Home ring brightness**, or any combination. If you select brightness, choose its button combination from the drop-down. Press *Check (no write)* to see what would change.
 3. **Install the tweaks.** Tick the disclaimer box and press *Install*. The app puts the controller into update mode, writes only the selected changes, verifies them and restarts it.
 4. **Reconnect.** Unplug the cable. Remove the controller in **Settings → Bluetooth & devices** and pair it again, so Windows re-reads the new description.
 5. **Play.** Turn the controller on over Bluetooth. Windows shows it as an Xbox controller and games can make it vibrate.
+
+### Home ring brightness and button combinations
+
+The brightness control is its own tweak: ticking **Finer stick movement** alone does not enable any brightness shortcut. When you tick **Home ring brightness**, choose the combination in the drop-down:
+
+- **Select + D-pad Up** (default)
+- **Select + D-pad Down**
+- **Select + D-pad Left**
+- **Select + D-pad Right**
+- **L4 + R4 (legacy)** for the previous shortcut
+
+Press the selected combination to cycle the Home ring: **normal → 25 % → 5 % → 1 % → 0.1 % → off → normal**. The controller saves the chosen level about three seconds after the last change. To change the combination later, install the brightness tweak again with the new option selected.
 
 To go back, **restore your backup** the same way. The app puts back the newest backup that still holds the original firmware, so restoring also undoes the tweaks.
 
@@ -71,7 +84,7 @@ To run it, press **More info**, then **Run anyway**.
 To check that the file is the one published here, compare its SHA-256 with the value in `SHA256SUMS.txt` from the same release:
 
 ```powershell
-Get-FileHash .\Pad8Lab-1.2.0-win-x64.exe -Algorithm SHA256
+Get-FileHash .\Pad8Lab-1.4.0-win-x64.exe -Algorithm SHA256
 ```
 
 Only a code-signing certificate (OV or EV) removes that warning for everyone; a self-signed certificate does not help. The app is open source, so the code that runs is the code in this repository.
@@ -81,7 +94,7 @@ Only a code-signing certificate (OV or EV) removes that warning for everyone; a 
 **For your own copy:** remove the internet tag that Windows puts on downloaded files. Right-click the `.exe`, open **Properties**, tick **Unblock**, then **OK**. In PowerShell the same thing is:
 
 ```powershell
-Unblock-File .\Pad8Lab-1.2.0-win-x64.exe
+Unblock-File .\Pad8Lab-1.4.0-win-x64.exe
 ```
 
 SmartScreen only checks files that carry that tag, so this copy opens without the prompt. It does not change the file's contents and it does not help anyone else.
@@ -155,7 +168,7 @@ dotnet run --project tests/HardwareCheck/HardwareCheck.csproj -- restore-check
 
 ### Verify the port
 
-The tweaks were ported from the original Python toolkit and validated **byte for byte** before release. Point the parity test at a full backup of a stock 1.09 controller:
+The existing C# port's reference image was validated **byte for byte** against the original Python core. The configurable Home ring chord variants have catalog tests but have not been verified on controller hardware in this change. Point the parity test at a full backup of a stock 1.09 controller:
 
 ```sh
 dotnet run --project tests/ParityCheck/ParityCheck.csproj -c Release -- controller-*.bin
@@ -171,7 +184,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for the build, test and release commands
 
 - **Warranty:** installing modified firmware probably voids the controller's warranty.
 - **Reversible:** the bootloader is never touched, so recovery is always possible over USB.
-- **Tested on one unit:** the tweaks were validated on one Ultimate 2C Wireless. Edge cases may exist.
+- **Tested on one unit:** the existing firmware features were validated on one Ultimate 2C Wireless. The new selectable Home ring button combinations have automated catalog tests but have not been hardware-verified in this change.
 - **Reported risk:** making the motors run during an active Bluetooth link has been reported to hang the controller in one instance; the toolkit author ran both motors at full strength for 30 seconds without reproducing it. This is a behaviour risk, not a brick risk.
 - See [DISCLAIMER.md](DISCLAIMER.md) for the full text and [SAFEGUARDS.md](SAFEGUARDS.md) for every check the app makes before writing.
 
@@ -179,7 +192,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for the build, test and release commands
 
 This project stands on other people's work. See [CREDITS.md](CREDITS.md) for the full list.
 
-- **Carlos Browne F.** — [carlosbrownef-source/8bitdo-ultimate-2c-toolkit](https://github.com/carlosbrownef-source/8bitdo-ultimate-2c-toolkit) (GPL-3.0-or-later): the U2C Firmware Toolkit, its flashing core, the `bt_xbox` and `bt_rumble` tweaks and all the reverse engineering behind them. The C# core in this repository is a port of that work.
+- **Carlos Browne F.** — [carlosbrownef-source/8bitdo-ultimate-2c-toolkit](https://github.com/carlosbrownef-source/8bitdo-ultimate-2c-toolkit) (GPL-3.0-or-later): the U2C Firmware Toolkit, its flashing core, the `bt_xbox` and `bt_rumble` tweaks and all the reverse engineering behind them. The C# core in this repository is a port of that work. The Home ring code and its configurable brightness-chord variants are derived from the toolkit's ring implementation under the same license.
 - **jgus-org/8bitdo-2c-re-flake** (MIT): reverse engineering of the update and bootloader protocols and the flash layout.
 - **xpadneo**, **supercypok/ultimate2c-ring**, **Crazyawk/8bitdo-ultimate2c-macos-rumble**, **vomba/8bitdo-ultimate-2c-apple**, **MoridaDE/8bitdo-2c-battery-tray**: descriptor and technique references.
 

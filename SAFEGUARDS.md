@@ -20,4 +20,4 @@ These are the checks the app makes before and while it writes to the controller.
 
 - It does not download firmware from 8BitDo's servers. *Restore backup* puts back the backup you made, so keep that file safe.
 - It does not write to the 2.4 GHz dongle.
-- It does not touch the Home ring, the settings records or the safety features of the original toolkit.
+- It does not touch the Home ring unless you choose **Home ring brightness** or **Finer stick movement** (the latter installs the ring code it needs, with the brightness combination disabled). It does not touch the settings records or the safety features of the original toolkit unless a selected tweak uses them.
