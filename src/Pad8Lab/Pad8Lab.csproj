@@ -10,7 +10,7 @@
     <RootNamespace>Pad8Lab</RootNamespace>
     <Product>Pad8Lab</Product>
     <AssemblyTitle>Pad8Lab</AssemblyTitle>
-    <Description>Custom firmware for 8BitDo controllers, starting with Bluetooth rumble and native Xbox (XInput) on the Ultimate 2C Wireless.</Description>
+    <Description>Custom firmware for 8BitDo controllers, including Bluetooth rumble, native Xbox (XInput), finer stick movement and configurable Home ring brightness on the Ultimate 2C Wireless.</Description>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>

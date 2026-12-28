@@ -34,6 +34,7 @@ public partial class MainWindow : Window
     private bool _planChanges;
     private int _planDiffBytes;
     private ControllerProfile _profile = ProfileRegistry.Default.Profiles[0];
+    private readonly List<(Choice Choice, CheckBox Check, ComboBox? Options)> _choiceControls = new();
 
     private enum StatusKind
     {
@@ -47,9 +48,9 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        VersionText.Text = "v" + (Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0");
+        VersionText.Text = "v" + (Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.4.0");
 
-        // the two choices are built before the flow names what they install
+        // the choices are built before the flow names what they install
         BuildChoices();
 
         // the header and the About tab list whatever the registry supports today
@@ -61,8 +62,12 @@ public partial class MainWindow : Window
 
         // keeps the window inside the screen on small displays or high scaling
         var work = SystemParameters.WorkArea;
-        Width = Math.Min(Width, work.Width - 32);
-        Height = Math.Min(Height, work.Height - 8);
+        var availableWidth = Math.Max(320, work.Width - 32);
+        var availableHeight = Math.Max(300, work.Height - 8);
+        MinWidth = Math.Min(MinWidth, availableWidth);
+        MinHeight = Math.Min(MinHeight, availableHeight);
+        Width = Math.Min(Width, availableWidth);
+        Height = Math.Min(Height, availableHeight);
 
         _hintTimer.Tick += (_, _) =>
         {
@@ -80,6 +85,17 @@ public partial class MainWindow : Window
             _watchTimer.Start();
         };
         Closed += (_, _) => _watchTimer.Stop();
+    }
+
+    private void ContentGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (ContentGrid.ActualWidth <= 0)
+            return;
+
+        ContentGrid.ColumnDefinitions[0].Width =
+            new GridLength(Math.Clamp(ContentGrid.ActualWidth * 0.34, 220, 330));
+        ContentGrid.ColumnDefinitions[1].Width =
+            new GridLength(Math.Clamp(ContentGrid.ActualWidth * 0.018, 8, 18));
     }
 
     // makes the title bar match the dark window on Windows 11
@@ -190,12 +206,13 @@ public partial class MainWindow : Window
                             profile.BootHelp + " Restore works from there.";
     }
 
-    // one checkbox per choice, with a short title and the core's hint
+    // one checkbox per choice, with a short title and the core's hint; choices with variants get a picker
     private void BuildChoices()
     {
         for (var i = 0; i < Tweaks.Choices.Count; i++)
         {
             var choice = Tweaks.Choices[i];
+            var last = i == Tweaks.Choices.Count - 1;
 
             var text = new StackPanel();
             text.Children.Add(new TextBlock
@@ -220,33 +237,70 @@ public partial class MainWindow : Window
                 Content = text,
                 Tag = choice,
                 IsChecked = choice.DefaultOn,
-                Margin = new Thickness(0, 0, i == 0 ? 14 : 0, 0),
+                Margin = new Thickness(0, 0, 0, choice.Options is null && !last ? 10 : 0),
             };
             AutomationProperties.SetName(check, choice.Title);
             check.Checked += Choice_Changed;
             check.Unchecked += Choice_Changed;
             ChoiceList.Children.Add(check);
+
+            ComboBox? options = null;
+            if (choice.Options is { Count: > 0 })
+            {
+                options = new ComboBox
+                {
+                    Style = (Style)FindResource("DarkComboBox"),
+                    ItemsSource = choice.Options,
+                    DisplayMemberPath = nameof(ChoiceOption.Title),
+                    SelectedIndex = 0,
+                    IsEnabled = check.IsChecked == true,
+                    Width = 240,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Margin = new Thickness(30, 6, 0, last ? 0 : 10),
+                    ToolTip = "Button combination for changing the Home ring brightness",
+                };
+                AutomationProperties.SetName(options, "Home ring brightness button combination");
+                AutomationProperties.SetAutomationId(options, "RingChordCombo");
+                ToolTipService.SetShowOnDisabled(options, true);
+                ChoiceList.Children.Add(options);
+            }
+            _choiceControls.Add((choice, check, options));
         }
     }
 
-    private void Choice_Changed(object sender, RoutedEventArgs e) => ApplyButtonState();
+    // the combination picker only applies while its choice is ticked
+    private void Choice_Changed(object sender, RoutedEventArgs e)
+    {
+        foreach (var (_, check, options) in _choiceControls)
+        {
+            if (options is not null)
+                options.IsEnabled = check.IsChecked == true;
+        }
+        ApplyButtonState();
+    }
 
     // the keys of every ticked choice, plus the ring code they need
     private IReadOnlyList<string> SelectedTweaks()
     {
         var keys = new List<string>();
-        foreach (var choice in Tweaks.Choices)
+        var needsRing = false;
+        foreach (var (choice, check, options) in _choiceControls)
         {
-            var ticked = ChoiceList.Children.OfType<CheckBox>()
-                .Any(check => ReferenceEquals(check.Tag, choice) && check.IsChecked == true);
-            if (!ticked)
+            if (check.IsChecked != true)
                 continue;
             keys.AddRange(choice.Keys);
-            if (choice.NeedsRing)
-                keys.Add(Tweaks.RingBase);
+            if (options?.SelectedItem is ChoiceOption option)
+                keys.Add(option.Key);
+            needsRing |= choice.NeedsRing;
         }
+        if (needsRing && !keys.Any(IsRingRecipe))
+            keys.Add(Tweaks.RingBase);
         return keys.Distinct(StringComparer.Ordinal).ToList();
     }
+
+    // the Home ring recipes share a group, so one ticked choice can already supply the ring code
+    private bool IsRingRecipe(string key) =>
+        _profile.Primary.Catalog.All.TryGetValue(key, out var recipe) && recipe.Group == Tweaks.RingGroup;
 
     // maps the device modes onto the status pill, the connection row and the buttons
     private void ApplyDeviceState(IReadOnlyList<string> modes)
