@@ -21,6 +21,18 @@ public sealed class U2cFirmwareCatalog : IFirmwareCatalog
 
     private static readonly (string Key, string Title, int Level)[] OldRingLevels = RingLevels[..5];
 
+    // Each ring level is built once with the brightness chord off and once per chord.
+    // The suffix keys map to Tweaks.ChoiceOption entries.
+    private static readonly (string Suffix, string Label, string Blob)[] RingChords =
+    {
+        ("", "", "ringtail_off.bin"),
+        ("_select_up", "Select + D-pad Up", "ringtail_select_up.bin"),
+        ("_select_down", "Select + D-pad Down", "ringtail_select_down.bin"),
+        ("_select_left", "Select + D-pad Left", "ringtail_select_left.bin"),
+        ("_select_right", "Select + D-pad Right", "ringtail_select_right.bin"),
+        ("_l4r4", "L4 + R4", "ringtail.bin"),
+    };
+
     private static readonly string[] RingOrderLevels =
         { "ring_normal", "ring_25", "ring_5", "ring_1", "ring_0_1", "ring_off" };
 
@@ -86,22 +98,40 @@ public sealed class U2cFirmwareCatalog : IFirmwareCatalog
             }),
         };
 
-        foreach (var (form, at) in new[] { ("", ""), ("03", "@0.3") })
+        foreach (var (key, title, level) in RingLevels)
         {
-            foreach (var (key, title, level) in RingLevels)
+            foreach (var (suffix, label, blob) in RingChords)
             {
-                list.Add(new Recipe(key + at, title, Array.Empty<string>(), new[]
+                var chordKey = suffix.Length == 0 ? key : key + suffix;
+                var chordTitle = label.Length == 0 ? title : $"{title} ({label})";
+                list.Add(new Recipe(chordKey, chordTitle, Array.Empty<string>(), new[]
                 {
                     Edit(0xA3FA, new byte[] { 0 }),
-                    Edit(0xD4F0, Blob($"ringhook{form}.bin")),
-                    Edit(0xF83C, Blob($"vhooka{form}.bin")),
-                    Edit(0xF842, Blob($"vhookb{form}.bin")),
-                    Edit(0xA484, Blob($"pollhook{form}.bin"), supersededBy: "cpu_rest"),
+                    Edit(0xD4F0, Blob("ringhook.bin")),
+                    Edit(0xF83C, Blob("vhooka.bin")),
+                    Edit(0xF842, Blob("vhookb.bin")),
+                    Edit(0xA484, Blob("pollhook.bin"), supersededBy: "cpu_rest"),
                     Edit(0x7640, new byte[0x90]),
                     Edit(0x76D0, U16((ushort)level)),
-                    Edit(RingCode.Start, Blob($"ringtail{form}.bin").Pad(RingCode.End - RingCode.Start, 0xFF)),
-                }, Group: "ring", EarlierFormOf: form.Length == 0 ? null : key));
+                    Edit(RingCode.Start, Blob(blob).Pad(RingCode.End - RingCode.Start, 0xFF)),
+                }, Group: "ring"));
             }
+        }
+
+        // Older firmware forms are kept only so the app recognises them, not for new installs.
+        foreach (var (key, title, level) in RingLevels)
+        {
+            list.Add(new Recipe($"{key}@0.3", title, Array.Empty<string>(), new[]
+            {
+                Edit(0xA3FA, new byte[] { 0 }),
+                Edit(0xD4F0, Blob("ringhook03.bin")),
+                Edit(0xF83C, Blob("vhooka03.bin")),
+                Edit(0xF842, Blob("vhookb03.bin")),
+                Edit(0xA484, Blob("pollhook03.bin"), supersededBy: "cpu_rest"),
+                Edit(0x7640, new byte[0x90]),
+                Edit(0x76D0, U16((ushort)level)),
+                Edit(RingCode.Start, Blob("ringtail03.bin").Pad(RingCode.End - RingCode.Start, 0xFF)),
+            }, Group: "ring", EarlierFormOf: key));
         }
 
         foreach (var (key, title, level) in OldRingLevels)

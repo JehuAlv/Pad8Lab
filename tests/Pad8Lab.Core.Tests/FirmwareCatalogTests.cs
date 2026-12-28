@@ -95,17 +95,67 @@ public sealed class FirmwareCatalogTests
         Assert.Matches("^[0-9a-f]{64}$", StockHashes.Remainder);
     }
 
-    // the ring choices share regions, so the same group holds every level and its earlier forms
+    // the ring choices share regions, so the same group holds every level, chord and earlier form
     [Fact]
-    public void Ring_group_holds_every_level()
+    public void Ring_group_holds_every_level_and_chord()
     {
-        var ring = Catalog.All.Values.Where(r => r.Group == "ring").Select(r => r.Key).ToList();
+        var ring = Catalog.All.Values.Where(r => r.Group == Tweaks.RingGroup).Select(r => r.Key).ToList();
         Assert.NotEmpty(ring);
         Assert.Equal(ring.Count, ring.Distinct(StringComparer.Ordinal).Count());
         foreach (var key in Catalog.RingOrder)
             Assert.Contains(key, ring);
+
+        var optionKeys = Tweaks.Choices
+            .Where(choice => choice.Options is not null)
+            .SelectMany(choice => choice.Options!)
+            .Select(option => option.Key)
+            .ToList();
+        Assert.NotEmpty(optionKeys);
+        foreach (var key in optionKeys)
+        {
+            Assert.Contains(key, ring);
+            Assert.Null(Catalog.All[key].EarlierFormOf);
+            Assert.Null(Catalog.All[key].RequiresGroup);
+        }
+        var suffixes = optionKeys.Select(key => key[Tweaks.RingBase.Length..]).ToList();
         foreach (var key in ring.Where(k => !k.Contains('@')))
-            Assert.Contains(key, Catalog.RingOrder);
+            Assert.True(Catalog.RingOrder.Contains(key)
+                        || Catalog.RingOrder.Any(level => suffixes.Any(suffix => key == level + suffix)),
+                $"'{key}' is neither a ring level nor a chord of one");
+    }
+
+    // the ordinary ring code has no brightness chord; only the selectable variants carry one
+    [Fact]
+    public void Ring_base_has_the_brightness_chord_disabled()
+    {
+        const int patch = 0x10a;   // main_poll's chord mask in the ring code blob
+        var baseBlob = Assert.Single(Catalog.All[Tweaks.RingBase].Edits, edit => edit.Addr == 0x18400).New;
+        Assert.Equal(Convert.FromHexString("00A212F0"), baseBlob[patch..(patch + 4)]);
+
+        var expected = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["ring_normal_select_up"] = "82A292F0",
+            ["ring_normal_select_down"] = "84A252F0",
+            ["ring_normal_select_left"] = "88A212F0",
+            ["ring_normal_select_right"] = "48A212F0",
+            ["ring_normal_l4r4"] = "C0A2D2F4",
+        };
+        var brightness = Assert.Single(Tweaks.Choices, choice => choice.Options is not null);
+        Assert.Equal(expected.Keys.OrderBy(k => k, StringComparer.Ordinal), brightness.Options!.Select(o => o.Key).OrderBy(k => k, StringComparer.Ordinal));
+
+        var blobs = new List<byte[]>();
+        foreach (var option in brightness.Options!)
+        {
+            var blob = Assert.Single(Catalog.All[option.Key].Edits, edit => edit.Addr == 0x18400).New;
+            Assert.Equal(baseBlob.Length, blob.Length);
+            Assert.Equal(Convert.FromHexString(expected[option.Key]), blob[patch..(patch + 4)]);
+            // each variant is the same ring code with only the chord mask patched
+            var changed = Enumerable.Range(0, blob.Length).Where(i => blob[i] != baseBlob[i]).ToList();
+            Assert.NotEmpty(changed);
+            Assert.All(changed, i => Assert.Contains(i, new[] { 0x10a, 0x10c, 0x10d }));
+            blobs.Add(blob);
+        }
+        Assert.Equal(blobs.Count, blobs.Select(Convert.ToHexString).Distinct(StringComparer.Ordinal).Count());
     }
 
     // an older ring form only rewrites regions its current form also knows
@@ -127,25 +177,43 @@ public sealed class FirmwareCatalogTests
     [Fact]
     public void Choices_match_the_catalog()
     {
-        Assert.Equal("ring", Catalog.All[Tweaks.RingBase].Group);
-        Assert.Equal(2, Tweaks.Choices.Count);
+        Assert.Equal(Tweaks.RingGroup, Catalog.All[Tweaks.RingBase].Group);
+        Assert.Equal(3, Tweaks.Choices.Count);
         Assert.Contains(Tweaks.Choices, choice => choice.DefaultOn);
         Assert.Contains(Tweaks.Choices, choice => !choice.DefaultOn);
         Assert.Contains(Tweaks.Choices, choice =>
             choice.Keys.Contains("bt_xbox") && choice.Keys.Contains("bt_rumble"));
         Assert.Contains(Tweaks.Choices, choice => choice.Keys.Contains("stick_precision"));
+        Assert.Contains(Tweaks.Choices, choice => choice.Options?.Any(option => option.Key == "ring_normal_select_up") == true);
 
         foreach (var choice in Tweaks.Choices)
         {
             Assert.False(string.IsNullOrWhiteSpace(choice.Title));
             Assert.False(string.IsNullOrWhiteSpace(choice.Hint));
-            Assert.NotEmpty(choice.Keys);
 
-            foreach (var key in choice.Keys)
+            if (choice.Options is null)
             {
-                Assert.True(Catalog.All.TryGetValue(key, out var recipe), $"choice '{key}' has no recipe");
-                Assert.DoesNotContain(key, Tweaks.Hidden);
-                Assert.Equal(recipe!.RequiresGroup is not null, choice.NeedsRing);
+                Assert.NotEmpty(choice.Keys);
+                foreach (var key in choice.Keys)
+                {
+                    Assert.True(Catalog.All.TryGetValue(key, out var recipe), $"choice '{key}' has no recipe");
+                    Assert.DoesNotContain(key, Tweaks.Hidden);
+                    Assert.Equal(recipe!.RequiresGroup is not null, choice.NeedsRing);
+                }
+                continue;
+            }
+
+            Assert.Empty(choice.Keys);
+            Assert.NotEmpty(choice.Options);
+            Assert.False(choice.NeedsRing);   // an option is itself a ring recipe
+            foreach (var option in choice.Options)
+            {
+                Assert.False(string.IsNullOrWhiteSpace(option.Title));
+                Assert.True(Catalog.All.TryGetValue(option.Key, out var recipe), $"choice option '{option.Key}' has no recipe");
+                Assert.DoesNotContain(option.Key, Tweaks.Hidden);
+                Assert.Equal(Tweaks.RingGroup, recipe!.Group);
+                Assert.Null(recipe.RequiresGroup);
+                Assert.Null(recipe.EarlierFormOf);
             }
         }
     }
