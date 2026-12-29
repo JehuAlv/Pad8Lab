@@ -14,6 +14,7 @@ The port was validated **byte for byte** against the original core: given the sa
 
 ## Reverse engineering
 
+- **mihailovily/8bitdont** (GPL-3.0-or-later) — https://github.com/mihailovily/8bitdont — r79 container codec and mask table, CH585 bootloader protocol, and the 3C+ Xbox BLE profile reference.
 - **jgus-org/8bitdo-2c-re-flake** (MIT) — https://github.com/jgus-org/8bitdo-2c-re-flake — reverse engineering of the Ultimate 2C's update protocol, bootloader protocol and recovery, and of the dual-bank flash layout.
 
 ## Descriptor and technique references

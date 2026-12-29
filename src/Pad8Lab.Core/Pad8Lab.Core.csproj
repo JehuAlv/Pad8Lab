@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Firmware/Blobs/*.bin" />
+    <EmbeddedResource Include="Firmware/Blobs/r79_masks.json" />
   </ItemGroup>
 
 </Project>
