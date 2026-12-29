@@ -119,6 +119,7 @@ src/Pad8Lab.Core/Ops/       backup, probe, plan, patch and restore
 src/Pad8Lab.Core/Profiles/  per-model profiles; only registered profiles appear in the app
 src/Pad8Lab.Core/Protocol/  app and bootloader protocols
 src/Pad8Lab/                the WPF desktop app (Setup and About tabs)
+tools/Pad8Lab.FirmwareTool/ offline experimental firmware tools
 tests/Pad8Lab.Core.Tests/   unit tests for the parts that need no controller
 tests/ParityCheck/          proves the C# builder matches the validated reference image
 tests/HardwareCheck/        runs devices, backup and check from the console
@@ -127,6 +128,21 @@ docs/                       screenshots and architecture notes
 ```
 
 `Pad8Lab.Core` uses Win32 HID calls directly, with no external packages. Read [the architecture notes](docs/ARCHITECTURE.md) for how the layers fit together.
+
+### Experimental: Ultimate 3C+ (offline only)
+
+The `beta/ultimate-3c-plus` branch contains an **experimental offline patcher** for the Ultimate 3C+ gamepad firmware 1.02 (known r79/r80 header revisions with matching stock signatures). It adapts the public 0B13 Xbox BLE profile as a research step toward **XInput and rumble over Bluetooth on Windows**. The output is an unverified firmware package, not a supported Pad8Lab profile.
+
+This patch has **not** been tested on a physical 3C+. Pad8Lab does not detect, connect to, or flash the 3C+; the bootloader write/recovery path is not validated. **Do not flash the generated file.** Use this only for offline analysis until a safe recovery path and hardware testing are established. The existing app continues to support only the Ultimate 2C Wireless.
+
+Owners can generate a patched file locally from the controller's original 1.02 gamepad `.dat` package (not a receiver package). The command refuses to overwrite either input and writes only a new output file:
+
+```powershell
+dotnet run --project tools/Pad8Lab.FirmwareTool/Pad8Lab.FirmwareTool.csproj -c Release -- `
+  patch-u3cplus-xbox-ble "path\to\stock-gamepad.dat" "path\to\experimental-output.dat"
+```
+
+For useful feedback, include the controller's firmware version, connection mode, Windows version, the command's SHA-256, and any reproducible offline analysis. **Never post the `.dat`, a controller backup, Bluetooth keys, calibration data, or a firmware dump publicly.** Hardware owners interested in recovery and validation can coordinate through [GitHub issues](https://github.com/JehuAlv/Pad8Lab/issues).
 
 ### Adding another controller model
 

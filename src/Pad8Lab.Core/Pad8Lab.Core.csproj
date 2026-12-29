@@ -14,6 +14,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Firmware/Blobs/*.bin" />
     <EmbeddedResource Include="Firmware/Blobs/r79_masks.json" />
+    <EmbeddedResource Include="Firmware/Blobs/u3cplus_0b13_blobs.json" />
   </ItemGroup>
 
 </Project>
